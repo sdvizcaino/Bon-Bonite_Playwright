@@ -9,12 +9,15 @@ import { getEvidenceFolder, resetEvidenceCounter } from '../src/utils/evidence';
  *    - crear un pedido (botón "REGISTRAR ORDEN" → POST con wc-ajax=checkout)
  *    - enviar una PQRS (botón "CREAR PQRS" → POST a admin-ajax.php con forminator_submit)
  *
- * 2. evidence: reinicia el contador de capturas y guarda el video del test en
+ * 2. siteErrors: anota en el reporte si el sitio respondió con error (4xx/5xx) al abrir una página.
+ *    Sirve para distinguir un fallo del test de un bloqueo o límite de peticiones del sitio.
+ *
+ * 3. evidence: reinicia el contador de capturas y guarda el video del test en
  *    evidencias/<navegador>/<escenario>/video_OK.webm (o video_FAIL.webm).
  *
  * Los specs importan `test` desde aquí y usan el fixture `actor` de Serenity/JS.
  */
-export const test = serenityTest.extend<{ safetyNet: void; evidence: void }>({
+export const test = serenityTest.extend<{ safetyNet: void; siteErrors: void; evidence: void }>({
   safetyNet: [
     async ({ page }, use) => {
       const blockedRequests: string[] = [];
@@ -42,6 +45,25 @@ export const test = serenityTest.extend<{ safetyNet: void; evidence: void }>({
         throw new Error(
           `Se intentó confirmar una compra o enviar una PQRS (bloqueado por la red de seguridad):\n${blockedRequests.join('\n')}`,
         );
+      }
+    },
+    { auto: true },
+  ],
+
+  siteErrors: [
+    async ({ page }, use, testInfo) => {
+      const errors: string[] = [];
+      page.on('response', (response) => {
+        if (response.request().isNavigationRequest() && response.status() >= 400) {
+          errors.push(`HTTP ${response.status()} en ${response.url()}`);
+        }
+      });
+
+      await use();
+
+      if (errors.length > 0) {
+        testInfo.annotations.push({ type: 'Error del sitio', description: errors.join(' | ') });
+        console.warn(`[${testInfo.title}] El sitio respondió con error: ${errors.join(' | ')}`);
       }
     },
     { auto: true },
