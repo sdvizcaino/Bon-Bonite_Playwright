@@ -29,6 +29,7 @@ export default defineConfig<SerenityFixtures, SerenityWorkerFixtures>({
     screenshot: 'on',
     trace: 'retain-on-failure',
     navigationTimeout: 60_000,
+    actionTimeout: 15_000, // ninguna acción o lectura de un elemento espera más de 15 s
     // Serenity/JS
     defaultActorName: 'Cliente',
     interactionTimeout: 15_000, // cuánto esperan Wait.until y Ensure.eventually

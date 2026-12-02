@@ -57,3 +57,17 @@ export class WaitForNetworkIdle {
     });
   }
 }
+
+/**
+ * Espera a que la página termine de cargar (evento "load").
+ * Necesario tras abrir un producto: los botones de talla solo funcionan cuando
+ * el JavaScript de la página ya cargó; si se pulsan antes, el clic no hace nada.
+ */
+export class WaitForPageLoad {
+  static now() {
+    return Interaction.where('#actor espera a que la página cargue por completo', async (actor) => {
+      const page = (await BrowseTheWebWithPlaywright.as(actor).currentPage()) as PlaywrightPage;
+      await (await page.nativePage()).waitForLoadState('load');
+    });
+  }
+}
