@@ -22,12 +22,15 @@ concurrency:
 env:
   # En un push no hay input: se usa chromium.
   NAVEGADOR: ${{ inputs.navegador || 'chromium' }}
+  # Espera entre tests: el balanceador de AWS del sitio responde "403 Forbidden"
+  # si recibe muchas peticiones seguidas desde la IP del runner de GitHub.
+  PAUSA_ENTRE_TESTS_SEGUNDOS: 45
 
 jobs:
   e2e:
     name: Escenarios E2E (${{ inputs.navegador || 'chromium' }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75 # "todos" = 27 tests con 45 s de espera entre cada uno
 
     steps:
       - name: Descargar el código

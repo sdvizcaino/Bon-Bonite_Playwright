@@ -13,12 +13,34 @@ import { getEvidenceFolder, resetEvidenceCounter } from '../src/utils/evidence';
  *    y, si el test falla, qué página estaba mostrando (URL, título y comienzo del texto).
  *    Sirve para distinguir un fallo del test de un bloqueo o límite de peticiones del sitio.
  *
- * 3. evidence: reinicia el contador de capturas y guarda el video del test en
+ * 3. pauseBetweenTests: espera fija ANTES de cada test (salvo el primero) cuando la variable
+ *    PAUSA_ENTRE_TESTS_SEGUNDOS es mayor que 0. Se usa en el CI: el balanceador de AWS del sitio
+ *    responde "403 Forbidden" si recibe muchas peticiones seguidas desde la misma IP.
+ *    Es la única espera fija del proyecto y es entre tests, nunca dentro de un test.
+ *
+ * 4. evidence: reinicia el contador de capturas y guarda el video del test en
  *    evidencias/<navegador>/<escenario>/video_OK.webm (o video_FAIL.webm).
  *
  * Los specs importan `test` desde aquí y usan el fixture `actor` de Serenity/JS.
  */
-export const test = serenityTest.extend<{ safetyNet: void; siteErrors: void; evidence: void }>({
+/** Segundos de espera entre tests (0 = sin espera). En CI se define en el workflow. */
+const PAUSE_BETWEEN_TESTS_SECONDS = Number(process.env.PAUSA_ENTRE_TESTS_SEGUNDOS ?? 0);
+let isFirstTestOfWorker = true;
+
+export const test = serenityTest.extend<{ pauseBetweenTests: void; safetyNet: void; siteErrors: void; evidence: void }>({
+  pauseBetweenTests: [
+    async ({}, use, testInfo) => {
+      if (PAUSE_BETWEEN_TESTS_SECONDS > 0 && !isFirstTestOfWorker) {
+        // La espera no debe consumir el tiempo límite del test: se suma al timeout.
+        testInfo.setTimeout(testInfo.timeout + PAUSE_BETWEEN_TESTS_SECONDS * 1000);
+        await new Promise((resolve) => setTimeout(resolve, PAUSE_BETWEEN_TESTS_SECONDS * 1000));
+      }
+      isFirstTestOfWorker = false;
+      await use();
+    },
+    { auto: true },
+  ],
+
   safetyNet: [
     async ({ page }, use) => {
       const blockedRequests: string[] = [];

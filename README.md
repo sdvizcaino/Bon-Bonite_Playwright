@@ -26,6 +26,7 @@ Los tests corren contra el **sitio de producción**. Por eso:
   1. No existe ninguna Task que haga clic en "REGISTRAR ORDEN" o en "CREAR PQRS".
   2. **Red de seguridad** (`fixtures/test.ts`): bloquea a nivel de red la petición que crea un pedido (`wc-ajax=checkout`) y la que envía la PQRS (`forminator_submit`). Si alguna se intenta, el test **falla** con un mensaje claro.
 - Se ejecuta **un test a la vez** (`workers: 1`) para no saturar el sitio.
+- **Espera entre tests:** el balanceador de AWS del sitio responde "403 Forbidden" si recibe muchas peticiones seguidas desde la misma IP (pasa desde el 4.º test). La variable `PAUSA_ENTRE_TESTS_SEGUNDOS` agrega una espera fija antes de cada test, salvo el primero. En el CI vale 45; en local es 0, pero se puede usar: `PAUSA_ENTRE_TESTS_SEGUNDOS=45 npm test`.
 
 ## Requisitos
 
