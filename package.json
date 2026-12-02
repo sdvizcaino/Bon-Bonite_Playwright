@@ -2,9 +2,12 @@
   "name": "bonbonite-playwright",
   "version": "1.0.0",
   "private": true,
-  "description": "Pruebas E2E de bon-bonite.com con Playwright + TypeScript + Page Object Model",
+  "description": "Pruebas E2E de bon-bonite.com con Playwright + TypeScript + Screenplay (Serenity/JS)",
   "scripts": {
     "test": "playwright test",
+    "test:chromium": "playwright test --project=chromium",
+    "test:webkit": "playwright test --project=webkit",
+    "test:iphone": "playwright test --project=iphone-15",
     "test:registro": "playwright test --grep @registro",
     "test:datos": "playwright test --grep @datos",
     "test:compra": "playwright test --grep @compra",
@@ -13,11 +16,17 @@
     "typecheck": "tsc --noEmit"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.22.2"
   },
   "devDependencies": {
     "@faker-js/faker": "10.6.0",
     "@playwright/test": "1.63.0",
+    "@serenity-js/assertions": "3.48.2",
+    "@serenity-js/console-reporter": "3.48.2",
+    "@serenity-js/core": "3.48.2",
+    "@serenity-js/playwright": "3.48.2",
+    "@serenity-js/playwright-test": "3.48.2",
+    "@serenity-js/web": "3.48.2",
     "@types/node": "22.19.1",
     "dotenv": "17.2.3",
     "typescript": "5.9.3"
