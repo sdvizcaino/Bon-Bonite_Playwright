@@ -1,22 +1,33 @@
 name: Playwright E2E · bon-bonite.com
 
 on:
+  # Cada push a develop corre solo Chromium (rápido y suficiente como verificación continua).
   push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-  workflow_dispatch: # permite ejecutarlo a mano desde la pestaña Actions
+    branches: [develop]
+  # Ejecución manual desde Actions → "Playwright E2E · bon-bonite.com" → Run workflow, eligiendo el navegador.
+  workflow_dispatch:
+    inputs:
+      navegador:
+        description: 'Navegador a ejecutar'
+        type: choice
+        options: [chromium, webkit, iphone-15, todos]
+        default: chromium
 
-# Una sola ejecución a la vez: los tests corren contra el sitio de producción.
+# Una ejecución a la vez por rama: los tests corren contra el sitio de producción.
+# Las nuevas quedan en espera en lugar de cancelar la que está corriendo.
 concurrency:
-  group: e2e-bonbonite
-  cancel-in-progress: true
+  group: e2e-bonbonite-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # En un push no hay input: se usa chromium.
+  NAVEGADOR: ${{ inputs.navegador || 'chromium' }}
 
 jobs:
   e2e:
-    name: Escenarios E2E (Chromium)
+    name: Escenarios E2E (${{ inputs.navegador || 'chromium' }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
 
     steps:
       - name: Descargar el código
@@ -31,20 +42,32 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
-      - name: Instalar el navegador Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Instalar el navegador
+        # iPhone 15 usa el motor WebKit (Safari móvil).
+        run: |
+          case "$NAVEGADOR" in
+            chromium)         BROWSERS="chromium" ;;
+            webkit|iphone-15) BROWSERS="webkit" ;;
+            todos)            BROWSERS="chromium webkit" ;;
+          esac
+          npx playwright install --with-deps $BROWSERS
 
       - name: Verificar tipos de TypeScript
         run: npm run typecheck
 
-      - name: Ejecutar los 3 escenarios
-        run: npx playwright test
+      - name: Ejecutar los escenarios
+        run: |
+          if [ "$NAVEGADOR" = "todos" ]; then
+            npx playwright test
+          else
+            npx playwright test --project="$NAVEGADOR"
+          fi
 
       - name: Publicar reporte HTML
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ env.NAVEGADOR }}
           path: playwright-report/
           retention-days: 14
 
@@ -52,6 +75,6 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: evidencias
+          name: evidencias-${{ env.NAVEGADOR }}
           path: evidencias/
           retention-days: 14
