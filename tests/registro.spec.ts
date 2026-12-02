@@ -1,38 +1,35 @@
-import { test, expect } from '../fixtures/evidence';
-import { AccountPage } from '../pages/AccountPage';
-import { MyAccountPage } from '../pages/MyAccountPage';
-import { createUser } from '../utils/dataFactory';
-import { highlight, takeEvidence } from '../utils/evidence';
+import { Ensure, includes } from '@serenity-js/assertions';
+import { Text } from '@serenity-js/web';
+import { test } from '../fixtures/test';
+import { isDisplayed } from '../src/expectations/isDisplayed';
+import { Highlight } from '../src/interactions/Highlight';
+import { TakeEvidence } from '../src/interactions/TakeEvidence';
+import { FillRegisterForm, OpenRegisterForm, SubmitRegisterForm } from '../src/tasks/Account';
+import { MyAccount } from '../src/userinterfaces/MyAccount';
+import { RegisterForm } from '../src/userinterfaces/RegisterForm';
+import { createUser } from '../src/utils/dataFactory';
 
 test.describe('ESC-01 · Registro de usuario', () => {
-  test('un visitante se registra con datos válidos y entra a Mi cuenta @registro', async ({ page }, testInfo) => {
+  test('un visitante se registra con datos válidos y entra a Mi cuenta @registro', async ({ actor }) => {
     const user = createUser();
-    const accountPage = new AccountPage(page);
-    const myAccountPage = new MyAccountPage(page);
 
-    await test.step('Abrir el formulario de registro', async () => {
-      await accountPage.goto();
-      await accountPage.openRegisterForm();
-      await expect(accountPage.registerTitle).toBeVisible();
-      await takeEvidence(page, testInfo, 'formulario_registro');
-    });
+    await actor.attemptsTo(
+      OpenRegisterForm(),
+      Ensure.that(RegisterForm.title(), isDisplayed()),
+      TakeEvidence.called('formulario_registro'),
 
-    await test.step('Registrar un usuario nuevo con datos Faker', async () => {
-      await accountPage.fillRegisterForm(user);
-      await takeEvidence(page, testInfo, 'formulario_registro_lleno', true);
-      await accountPage.submitRegisterForm();
-    });
+      FillRegisterForm.with(user),
+      TakeEvidence.called('formulario_registro_lleno', { fullPage: true }),
+      SubmitRegisterForm(),
 
-    await test.step('Verificar que entra a Mi cuenta con su nombre', async () => {
-      await expect(page).toHaveURL(/\/mi-cuenta\/orders\/?/);
-      await expect(myAccountPage.greeting).toContainText(user.firstName);
-      await expect(myAccountPage.ordersTab).toBeVisible();
-      await expect(myAccountPage.detailsTab).toBeVisible();
-      await expect(myAccountPage.creditsTab).toBeVisible();
-      await expect(myAccountPage.pqrsTab).toBeVisible();
-      await highlight(myAccountPage.greeting);
-      await highlight(myAccountPage.accountNav);
-      await takeEvidence(page, testInfo, 'mi_cuenta_registro_OK');
-    });
+      Ensure.eventually(Text.of(MyAccount.greeting()), includes(user.firstName)),
+      Ensure.that(MyAccount.tab('Pedidos'), isDisplayed()),
+      Ensure.that(MyAccount.tab('Datos'), isDisplayed()),
+      Ensure.that(MyAccount.tab('Créditos'), isDisplayed()),
+      Ensure.that(MyAccount.tab('PQRS'), isDisplayed()),
+      Highlight.the(MyAccount.greeting()),
+      Highlight.the(MyAccount.accountNav()),
+      TakeEvidence.called('mi_cuenta_registro_OK'),
+    );
   });
 });

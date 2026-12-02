@@ -1,67 +1,61 @@
-import { test, expect } from '../fixtures/evidence';
-import { AccountPage } from '../pages/AccountPage';
-import { CategoryPage } from '../pages/CategoryPage';
-import { ProductPage } from '../pages/ProductPage';
-import { CheckoutPage } from '../pages/CheckoutPage';
-import { createBillingData, createUser } from '../utils/dataFactory';
-import { highlight, takeEvidence } from '../utils/evidence';
+import { Ensure, includes, isTrue, matches, not, equals } from '@serenity-js/assertions';
+import { isEnabled, Text } from '@serenity-js/web';
+import { test } from '../fixtures/test';
+import { isDisplayed } from '../src/expectations/isDisplayed';
+import { Highlight } from '../src/interactions/Highlight';
+import { TakeEvidence } from '../src/interactions/TakeEvidence';
+import { RegisterNewUser } from '../src/tasks/Account';
+import { ContinueToBilling, FillBilling, OpenCheckout } from '../src/tasks/Checkout';
+import { AddToCart, OpenFirstProduct } from '../src/tasks/Shopping';
+import { ProductName } from '../src/questions/ProductName';
+import { Checkout } from '../src/userinterfaces/Checkout';
+import { Product } from '../src/userinterfaces/Product';
+import { createBillingData, createUser } from '../src/utils/dataFactory';
 
 test.describe('ESC-03 · Compra de producto', () => {
-  test('un usuario registrado lleva un bolso hasta el paso de pago sin confirmar @compra', async ({ page }, testInfo) => {
+  test('un usuario registrado lleva un bolso hasta el paso de pago sin confirmar @compra', async ({ actor }) => {
     const user = createUser();
     const billing = createBillingData();
-    const accountPage = new AccountPage(page);
-    const categoryPage = new CategoryPage(page);
-    const productPage = new ProductPage(page);
-    const checkoutPage = new CheckoutPage(page);
-    let productName = '';
 
-    await test.step('Precondición: registrar un usuario nuevo con Faker', async () => {
-      await accountPage.registerNewUser(user);
-    });
+    await actor.attemptsTo(
+      // Precondición: un usuario nuevo con sesión iniciada (la compra lo exige)
+      RegisterNewUser.with(user),
+      OpenFirstProduct.of('bolsos-mujer'),
+    );
 
-    await test.step('Abrir el primer producto disponible de Bolsos', async () => {
-      await categoryPage.goto('bolsos-mujer');
-      await categoryPage.openFirstProduct();
-      productName = await productPage.getName();
-      expect(productName).not.toBe('');
-      await highlight(productPage.title);
-      await takeEvidence(page, testInfo, 'producto_bolsos');
-    });
+    const productName = await actor.answer(ProductName());
 
-    await test.step('Añadir el producto al carrito', async () => {
-      await productPage.addToCart();
-      await expect(productPage.addedToCartMessage).toContainText(/se ha añadido a tu carrito/i);
-      await expect(productPage.addedToCartMessage).toContainText(productName, { ignoreCase: true });
-      await highlight(productPage.addedToCartMessage);
-      await takeEvidence(page, testInfo, 'producto_en_carrito');
-    });
+    await actor.attemptsTo(
+      Ensure.that(productName, not(equals(''))),
+      Highlight.the(Product.title()),
+      TakeEvidence.called('producto_bolsos'),
 
-    await test.step('Ir a Finalizar compra y revisar el resumen', async () => {
-      await checkoutPage.goto();
-      await expect(checkoutPage.productInSummary(productName)).toBeVisible();
-      await expect(checkoutPage.total).toBeVisible();
-      await highlight(checkoutPage.productInSummary(productName));
-      await highlight(checkoutPage.total);
-      await takeEvidence(page, testInfo, 'resumen_carrito');
-      await checkoutPage.continueToNextStep();
-    });
+      AddToCart(),
+      Ensure.eventually(Text.of(Product.addedToCartMessage()), matches(/se ha añadido a tu carrito/i)),
+      Ensure.that(Text.of(Product.addedToCartMessage()).toLocaleLowerCase(), includes(productName.toLocaleLowerCase())),
+      Highlight.the(Product.addedToCartMessage()),
+      TakeEvidence.called('producto_en_carrito'),
 
-    await test.step('Llenar la facturación con datos Faker de Colombia', async () => {
-      await checkoutPage.fillBilling(billing);
-      await expect(checkoutPage.termsCheckbox).toBeChecked();
-      await takeEvidence(page, testInfo, 'facturacion_llena', true);
-    });
+      OpenCheckout(),
+      Ensure.eventually(Checkout.productInSummary(productName), isDisplayed()),
+      Ensure.that(Checkout.total(), isDisplayed()),
+      Highlight.the(Checkout.productInSummary(productName)),
+      Highlight.the(Checkout.total()),
+      TakeEvidence.called('resumen_carrito'),
+      ContinueToBilling(),
 
-    await test.step('Llegar al paso de pago SIN confirmar la orden', async () => {
-      await expect(checkoutPage.productInSummary(productName)).toBeVisible();
-      await expect(checkoutPage.paymentMethod).toBeVisible();
-      await expect(checkoutPage.placeOrderButton).toBeVisible();
-      await expect(checkoutPage.placeOrderButton).toBeEnabled();
-      await highlight(checkoutPage.paymentMethod);
-      await highlight(checkoutPage.placeOrderButton);
-      await takeEvidence(page, testInfo, 'pago_sin_confirmar_OK', true);
-      // Fin del escenario: NO se hace clic en "REGISTRAR ORDEN" para no crear un pedido real.
-    });
+      FillBilling.with(billing),
+      Ensure.eventually(Checkout.termsCheckbox().isSelected(), isTrue()),
+      TakeEvidence.called('facturacion_llena', { fullPage: true }),
+
+      // Fin: se verifica que se puede pagar, pero NUNCA se hace clic en "REGISTRAR ORDEN".
+      Ensure.that(Checkout.productInSummary(productName), isDisplayed()),
+      Ensure.eventually(Checkout.paymentMethod(), isDisplayed()),
+      Ensure.that(Checkout.placeOrderButton(), isDisplayed()),
+      Ensure.that(Checkout.placeOrderButton(), isEnabled()),
+      Highlight.the(Checkout.paymentMethod()),
+      Highlight.the(Checkout.placeOrderButton()),
+      TakeEvidence.called('pago_sin_confirmar_OK', { fullPage: true }),
+    );
   });
 });

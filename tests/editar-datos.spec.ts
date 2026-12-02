@@ -1,56 +1,52 @@
-import { test, expect } from '../fixtures/evidence';
-import { AccountPage } from '../pages/AccountPage';
-import { MyAccountPage } from '../pages/MyAccountPage';
-import { AccountDetailsPage } from '../pages/AccountDetailsPage';
-import { createPhone, createUser } from '../utils/dataFactory';
 import { faker } from '@faker-js/faker';
-import { highlight, takeEvidence } from '../utils/evidence';
+import { Ensure, includes } from '@serenity-js/assertions';
+import { Navigate, Text } from '@serenity-js/web';
+import { test } from '../fixtures/test';
+import { isDisplayed } from '../src/expectations/isDisplayed';
+import { Highlight } from '../src/interactions/Highlight';
+import { TakeEvidence } from '../src/interactions/TakeEvidence';
+import { RegisterNewUser } from '../src/tasks/Account';
+import { EditPersonalData, OpenAccountDetails, SavePersonalData } from '../src/tasks/PersonalData';
+import { AccountDetails } from '../src/userinterfaces/AccountDetails';
+import { createPhone, createUser } from '../src/utils/dataFactory';
 
 test.describe('ESC-02 · Modificar datos del usuario', () => {
-  test('un usuario registrado actualiza nombre, apellido y teléfono @datos', async ({ page }, testInfo) => {
+  test('un usuario registrado actualiza nombre, apellido y teléfono @datos', async ({ actor }) => {
     const user = createUser();
     const newData = {
       firstName: faker.person.firstName(),
       lastName: faker.person.lastName(),
       phone: createPhone(),
     };
-    const accountPage = new AccountPage(page);
-    const myAccountPage = new MyAccountPage(page);
-    const detailsPage = new AccountDetailsPage(page);
+    const personalDataCard = Text.of(AccountDetails.personalDataCard());
 
-    await test.step('Precondición: registrar un usuario nuevo con Faker', async () => {
-      await accountPage.registerNewUser(user);
-    });
+    await actor.attemptsTo(
+      // Precondición: un usuario nuevo con sesión iniciada
+      RegisterNewUser.with(user),
 
-    await test.step('Ir a la pestaña Datos', async () => {
-      await myAccountPage.goToDetails();
-      await expect(detailsPage.personalDataCard).toContainText(user.firstName);
-      await highlight(detailsPage.personalDataCard);
-      await takeEvidence(page, testInfo, 'datos_antes');
-    });
+      OpenAccountDetails(),
+      Ensure.eventually(personalDataCard, includes(user.firstName)),
+      Highlight.the(AccountDetails.personalDataCard()),
+      TakeEvidence.called('datos_antes'),
 
-    await test.step('Actualizar nombre, apellido y teléfono y guardar', async () => {
-      await detailsPage.editPersonalData(newData);
-      await takeEvidence(page, testInfo, 'datos_editados_antes_de_guardar');
-      await detailsPage.save();
-    });
+      EditPersonalData.with(newData),
+      TakeEvidence.called('datos_editados_antes_de_guardar'),
+      SavePersonalData(),
 
-    await test.step('Verificar que se muestran los nuevos datos', async () => {
-      await expect(detailsPage.successMessage).toBeVisible();
-      await highlight(detailsPage.successMessage);
-      await takeEvidence(page, testInfo, 'datos_guardados');
-      await expect(detailsPage.personalDataCard).toContainText(newData.firstName);
-      await expect(detailsPage.personalDataCard).toContainText(newData.lastName);
-      await expect(detailsPage.personalDataCard).toContainText(newData.phone);
-    });
+      Ensure.eventually(AccountDetails.successMessage(), isDisplayed()),
+      Highlight.the(AccountDetails.successMessage()),
+      TakeEvidence.called('datos_guardados'),
+      Ensure.eventually(personalDataCard, includes(newData.firstName)),
+      Ensure.that(personalDataCard, includes(newData.lastName)),
+      Ensure.that(personalDataCard, includes(newData.phone)),
 
-    await test.step('Verificar que los cambios persisten al recargar', async () => {
-      await page.reload();
-      await expect(detailsPage.personalDataCard).toContainText(newData.firstName);
-      await expect(detailsPage.personalDataCard).toContainText(newData.lastName);
-      await expect(detailsPage.personalDataCard).toContainText(newData.phone);
-      await highlight(detailsPage.personalDataCard);
-      await takeEvidence(page, testInfo, 'datos_actualizados_tras_recargar_OK');
-    });
+      // Los cambios deben persistir al recargar la página
+      Navigate.reloadPage(),
+      Ensure.eventually(personalDataCard, includes(newData.firstName)),
+      Ensure.that(personalDataCard, includes(newData.lastName)),
+      Ensure.that(personalDataCard, includes(newData.phone)),
+      Highlight.the(AccountDetails.personalDataCard()),
+      TakeEvidence.called('datos_actualizados_tras_recargar_OK'),
+    );
   });
 });
