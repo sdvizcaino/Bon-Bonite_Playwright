@@ -79,7 +79,8 @@ export function createBillingData(): BillingData {
 /** Datos ficticios para llenar (sin enviar) el formulario de PQRS. */
 export interface PqrsData {
   pointOfSale: string;
-  date: string;
+  /** Fecha esperada: el sitio la llena solo y bloquea el campo. */
+  expectedDate: string;
   fullName: string;
   address: string;
   documentType: string;
@@ -100,12 +101,14 @@ const PQRS_CAUSES = [
   'Producto recibido se encuentra defectuoso',
 ];
 
-/** Fecha de hoy en formato DD/MM/AAAA. */
-function todayAsText(): string {
-  const today = new Date();
-  const day = String(today.getDate()).padStart(2, '0');
-  const month = String(today.getMonth() + 1).padStart(2, '0');
-  return `${day}/${month}/${today.getFullYear()}`;
+/**
+ * Fecha de hoy en Bogotá, en formato DD/MM/AAAA.
+ * Coincide con la que el sitio escribe en la PQRS, porque el navegador
+ * de las pruebas también usa la zona horaria de Bogotá (playwright.config.ts).
+ */
+function todayInBogota(): string {
+  // 'en-GB' da el formato DD/MM/AAAA.
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Bogota' }).format(new Date());
 }
 
 /**
@@ -117,7 +120,7 @@ export function createPqrsData(): PqrsData {
   const location = faker.helpers.arrayElement(COLOMBIAN_CITIES);
   return {
     pointOfSale: faker.helpers.arrayElement(POINTS_OF_SALE),
-    date: todayAsText(),
+    expectedDate: todayInBogota(),
     fullName: `${user.firstName} ${user.lastName}`,
     address: `Calle ${faker.number.int({ min: 1, max: 150 })} # ${faker.number.int({ min: 1, max: 99 })}-${faker.number.int({ min: 1, max: 99 })}, ${location.city}`,
     documentType: 'Cédula de Ciudadanía (CC)',

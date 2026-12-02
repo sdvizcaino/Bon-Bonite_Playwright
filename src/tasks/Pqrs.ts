@@ -21,8 +21,8 @@ export const FillPqrsForm = {
       `#actor llena una PQRS de tipo "${data.requestType}"`,
       SelectHidden.option(data.pointOfSale).from(Pqrs.pointOfSale()),
       Highlight.the(Pqrs.pointOfSaleBox()),
+      // La Fecha no se escribe: el sitio la llena con la fecha de hoy y deja el campo de solo lectura.
       Highlight.the(Pqrs.date()),
-      Enter.theValue(data.date).into(Pqrs.date()),
       Highlight.the(Pqrs.fullName()),
       Enter.theValue(data.fullName).into(Pqrs.fullName()),
       Highlight.the(Pqrs.address()),

@@ -14,13 +14,15 @@ test.describe('ESC-09 · PQRS', () => {
     await actor.attemptsTo(
       OpenPqrsForm(),
       Ensure.eventually(Pqrs.fullName(), isDisplayed()),
+      Ensure.eventually(Value.of(Pqrs.date()), equals(pqrs.expectedDate)),
       TakeEvidence.called('formulario_pqrs_vacio'),
 
       FillPqrsForm.with(pqrs),
 
       // Cada campo contiene exactamente lo que se escribió o eligió.
       Ensure.that(Selected.optionIn(Pqrs.pointOfSale()), equals(pqrs.pointOfSale)),
-      Ensure.that(Value.of(Pqrs.date()), equals(pqrs.date)),
+      // El sitio llena la Fecha con la fecha de hoy (Bogotá).
+      Ensure.that(Value.of(Pqrs.date()), equals(pqrs.expectedDate)),
       Ensure.that(Value.of(Pqrs.fullName()), equals(pqrs.fullName)),
       Ensure.that(Value.of(Pqrs.address()), equals(pqrs.address)),
       Ensure.that(Selected.optionIn(Pqrs.documentType()), equals(pqrs.documentType)),

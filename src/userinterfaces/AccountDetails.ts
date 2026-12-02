@@ -2,8 +2,9 @@ import { By, PageElement } from '@serenity-js/web';
 
 /** Pestaña "Datos" de Mi cuenta (/mi-cuenta/edit-account/). Solo localizadores. */
 export class AccountDetails {
+  // En móvil existe una copia oculta del botón: se toma la visible.
   static updateInfoButton = () =>
-    PageElement.located(By.css('button:has-text("Actualizar información") >> nth=0')).describedAs('el botón "Actualizar información"');
+    PageElement.located(By.css('button:has-text("Actualizar información"):visible >> nth=0')).describedAs('el botón "Actualizar información"');
 
   static firstNameInput = () => PageElement.located(By.css('input[name="first_name"]')).describedAs('el campo nombres');
   static lastNameInput = () => PageElement.located(By.css('input[name="last_name"]')).describedAs('el campo apellidos');

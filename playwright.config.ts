@@ -27,6 +27,7 @@ export default defineConfig<SerenityFixtures, SerenityWorkerFixtures>({
   use: {
     baseURL: process.env.BASE_URL ?? 'https://www.bon-bonite.com',
     locale: 'es-CO',
+    timezoneId: 'America/Bogota', // el sitio es colombiano; la PQRS usa la fecha del navegador
     video: 'on',
     screenshot: 'on',
     trace: 'retain-on-failure',
