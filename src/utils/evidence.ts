@@ -33,14 +33,13 @@ export function resetEvidenceCounter(): void {
 
 /**
  * Toma una captura de la pantalla actual, la guarda en
- * evidencias/<escenario>/NN_<nombre>.png y la adjunta al reporte HTML.
+ * evidencias/<navegador>/<escenario>/NN_<nombre>.png y la adjunta al reporte HTML.
  * Con fullPage = true captura la página completa (útil en formularios largos).
  */
 export async function takeEvidence(page: Page, testInfo: TestInfo, name: string, fullPage = false): Promise<void> {
   screenshotCounter += 1;
-  const scenario = getScenarioId(testInfo);
   const fileName = `${String(screenshotCounter).padStart(2, '0')}_${name}.png`;
-  const path = `evidencias/${scenario}/${fileName}`;
+  const path = `${getEvidenceFolder(testInfo)}/${fileName}`;
 
   await page.screenshot({
     path,
@@ -56,4 +55,9 @@ export async function takeEvidence(page: Page, testInfo: TestInfo, name: string,
 export function getScenarioId(testInfo: TestInfo): string {
   const match = testInfo.titlePath.join(' ').match(/ESC-\d+/);
   return match ? match[0] : 'sin-escenario';
+}
+
+/** Carpeta de evidencias del test: evidencias/<navegador>/<escenario>, por ejemplo evidencias/iphone-15/ESC-04. */
+export function getEvidenceFolder(testInfo: TestInfo): string {
+  return `evidencias/${testInfo.project.name}/${getScenarioId(testInfo)}`;
 }
