@@ -9,7 +9,8 @@ import { getEvidenceFolder, resetEvidenceCounter } from '../src/utils/evidence';
  *    - crear un pedido (botón "REGISTRAR ORDEN" → POST con wc-ajax=checkout)
  *    - enviar una PQRS (botón "CREAR PQRS" → POST a admin-ajax.php con forminator_submit)
  *
- * 2. siteErrors: anota en el reporte si el sitio respondió con error (4xx/5xx) al abrir una página.
+ * 2. siteErrors: anota en el reporte si el sitio respondió con error (4xx/5xx) al abrir una página
+ *    y, si el test falla, qué página estaba mostrando (URL, título y comienzo del texto).
  *    Sirve para distinguir un fallo del test de un bloqueo o límite de peticiones del sitio.
  *
  * 3. evidence: reinicia el contador de capturas y guarda el video del test en
@@ -51,7 +52,8 @@ export const test = serenityTest.extend<{ safetyNet: void; siteErrors: void; evi
   ],
 
   siteErrors: [
-    async ({ page }, use, testInfo) => {
+    // Depende de `evidence` para revisar la página ANTES de que `evidence` la cierre para guardar el video.
+    async ({ page, evidence }, use, testInfo) => {
       const errors: string[] = [];
       page.on('response', (response) => {
         if (response.request().isNavigationRequest() && response.status() >= 400) {
@@ -64,6 +66,14 @@ export const test = serenityTest.extend<{ safetyNet: void; siteErrors: void; evi
       if (errors.length > 0) {
         testInfo.annotations.push({ type: 'Error del sitio', description: errors.join(' | ') });
         console.warn(`[${testInfo.title}] El sitio respondió con error: ${errors.join(' | ')}`);
+      }
+
+      if (testInfo.status !== testInfo.expectedStatus && !page.isClosed()) {
+        const title = await page.title().catch(() => '(sin título)');
+        const text = await page.locator('body').innerText({ timeout: 2_000 }).catch(() => '(sin texto)');
+        const summary = `URL: ${page.url()} | Título: ${title} | Texto: ${text.replace(/\s+/g, ' ').slice(0, 300)}`;
+        testInfo.annotations.push({ type: 'Página al fallar', description: summary });
+        console.warn(`[${testInfo.title}] Página al fallar → ${summary}`);
       }
     },
     { auto: true },

@@ -21,6 +21,8 @@ export default defineConfig<SerenityFixtures, SerenityWorkerFixtures>({
     // Reporte de consola de Serenity/JS: muestra cada Task del actor como un paso legible.
     ['@serenity-js/playwright-test', { crew: ['@serenity-js/console-reporter'] }],
     ['html', { open: 'never' }],
+    // En CI también el reporte "list": muestra los avisos de diagnóstico (errores del sitio, página al fallar).
+    ...(process.env.CI ? [['list'] as ['list']] : []),
   ],
   use: {
     baseURL: process.env.BASE_URL ?? 'https://www.bon-bonite.com',
