@@ -2,7 +2,7 @@ import { Task, Wait } from '@serenity-js/core';
 import { Enter, Navigate } from '@serenity-js/web';
 import { isDisplayed } from '../expectations/isDisplayed';
 import { Highlight } from '../interactions/Highlight';
-import { CheckHidden, SelectHidden } from '../interactions/NativeActions';
+import { DispatchClick, SelectHidden } from '../interactions/NativeActions';
 import { Pqrs } from '../userinterfaces/Pqrs';
 import { PqrsData } from '../utils/dataFactory';
 
@@ -43,7 +43,9 @@ export const FillPqrsForm = {
       Highlight.the(Pqrs.causeBox()),
       Highlight.the(Pqrs.description()),
       Enter.theValue(data.description).into(Pqrs.description()),
-      CheckHidden.the(Pqrs.consent()),
+      // En WebKit (Safari) check({ force: true }) no cambia esta casilla de Forminator;
+      // el evento click enviado directamente al input sí la marca en los 3 navegadores.
+      DispatchClick.on(Pqrs.consent()),
       Highlight.the(Pqrs.consentBox()),
     ),
 };
