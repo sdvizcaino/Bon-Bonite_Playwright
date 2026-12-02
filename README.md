@@ -139,3 +139,4 @@ El workflow `.github/workflows/playwright.yml`:
 | HAL-01 | Checkout | Media | El botón flotante de WhatsApp se superpone al checkbox "Autorizo el tratamiento de mis datos personales" y puede interceptar el clic. Un usuario puede creer que lo marcó y la orden no avanza. |
 | HAL-02 | Checkout | Baja | Sin sesión iniciada, el resumen de Finalizar compra indica "IVA estimado para el/la/los Estados Unidos (EEUU)" en un sitio colombiano. |
 | HAL-03 | Mi cuenta | Baja | Tras registrarse aparece "Confirma tu dirección de correo electrónico", pero el usuario puede operar sin confirmar; conviene validar si es la regla de negocio esperada. |
+| HAL-04 | PQRS | Media | El formulario carga la librería `uuid@latest` desde un CDN externo (`cdn.jsdelivr.net`) sin fijar la versión. Si ese CDN no responde o publica una versión incompatible, los campos Fecha y número de PQRS quedan vacíos. Conviene fijar la versión o servir la librería desde el propio sitio. |
